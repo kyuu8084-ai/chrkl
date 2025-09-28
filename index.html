@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thời Khóa Biểu - Study With Me</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: 0 25px 70px rgba(0,0,0,0.3);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="2" fill="white" opacity="0.1"/><circle cx="80" cy="40" r="1" fill="white" opacity="0.1"/><circle cx="40" cy="80" r="1.5" fill="white" opacity="0.1"/></svg>');
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 2;
+        }
+
+        .current-time {
+            position: absolute;
+            top: 1rem;
+            right: 2rem;
+            font-size: 1.1rem;
+            opacity: 0.9;
+            z-index: 2;
+        }
+
+        .main-content {
+            padding: 2rem;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .add-schedule-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .add-schedule-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .notification-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            color: #666;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(40, 167, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+        }
+
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: 80px repeat(7, 1fr);
+            gap: 2px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .time-slot, .day-header, .schedule-cell {
+            background: white;
+            padding: 1rem;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .day-header {
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8f0ff 100%);
+            font-weight: 600;
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+
+        .time-slot {
+            background: linear-gradient(135deg, #f0f2ff 0%, #e8f0ff 100%);
+            font-weight: 600;
+            color: #555;
+            font-size: 0.9rem;
+        }
+
+        .schedule-cell {
+            min-height: 80px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .schedule-cell:hover {
+            background: linear-gradient(135deg, #f0f8ff 0%, #e0f0ff 100%);
+            transform: scale(1.02);
+        }
+
+        .schedule-cell.has-class {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .schedule-cell.has-class:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+        }
+
+        .class-info {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .class-subject {
+            margin-bottom: 0.3rem;
+        }
+
+        .class-room {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            transform: scale(0.7);
+            transition: transform 0.3s ease;
+        }
+
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header h3 {
+            color: #667eea;
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+
+        .btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #666;
+            border: 2px solid #e0e0e0;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1001;
+            max-width: 350px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification-content h4 {
+            margin-bottom: 0.5rem;
+        }
+
+        .notification-time {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .close-notification {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            opacity: 0.7;
+        }
+
+        .close-notification:hover {
+            opacity: 1;
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f8f9ff 0%, #fff 100%);
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: 2px solid #e0e0ff;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .schedule-grid {
+                font-size: 0.8rem;
+                overflow-x: auto;
+                display: block;
+            }
+            
+            .schedule-grid > * {
+                min-width: 120px;
+            }
+            
+            .schedule-cell {
+                min-height: 60px;
+                padding: 0.5rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .current-time {
+                position: static;
+                text-align: center;
+                margin-top: 1rem;
+            }
+            
+            .day-header, .time-slot {
+                min-width: 100px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .header p {
+                font-size: 1rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .add-schedule-btn {
+                width: 100%;
+            }
+            
+            .notification-status {
+                justify-content: center;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal-content {
+                padding: 1.5rem;
+            }
+            
+            .modal-actions {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="current-time" id="current-time"></div>
+            <h1>📅 Thời Khóa Biểu Study With Me</h1>
+            <p>Quản lý lịch học thông minh với nhắc nhở tự động</p>
+        </div>
+
+        <div class="main-content">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="total-classes">0</div>
+                    <div class="stat-label">Tổng số tiết học</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="today-classes">0</div>
+                    <div class="stat-label">Tiết học hôm nay</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="next-class">--:--</div>
+                    <div class="stat-label">Tiết học tiếp theo</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="add-schedule-btn" onclick="openModal()">+ Thêm Lịch Học</button>
+
+                <div class="notification-status">
+                    <div class="status-indicator"></div>
+                    <span>Thông báo đã bật</span>
+                </div>
+            </div>
+
+            <div class="schedule-grid" id="schedule-grid">
+                <div class="time-slot"></div>
+                <div class="day-header">Thứ 2</div>
+                <div class="day-header">Thứ 3</div>
+                <div class="day-header">Thứ 4</div>
+                <div class="day-header">Thứ 5</div>
+                <div class="day-header">Thứ 6</div>
+                <div class="day-header">Thứ 7</div>
+                <div class="day-header">Chủ nhật</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="schedule-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Thêm Lịch Học</h3>
+                <p>Điền thông tin chi tiết về môn học</p>
+            </div>
+            
+            <form id="schedule-form">
+                <div class="form-group">
+                    <label>Tên môn học:</label>
+                    <input type="text" id="subject" required placeholder="VD: Toán học, Vật lý...">
+                </div>
+                
+                <div class="form-group">
+                    <label>Phòng học:</label>
+                    <input type="text" id="room" placeholder="VD: A101, Lab 2...">
+                </div>
+                
+                <div class="form-group">
+                    <label>Ngày trong tuần:</label>
+                    <select id="day" required>
+                        <option value="1">Thứ 2</option>
+                        <option value="2">Thứ 3</option>
+                        <option value="3">Thứ 4</option>
+                        <option value="4">Thứ 5</option>
+                        <option value="5">Thứ 6</option>
+                        <option value="6">Thứ 7</option>
+                        <option value="0">Chủ nhật</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Thời gian bắt đầu:</label>
+                    <input type="time" id="start-time" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Thời gian kết thúc:</label>
+                    <input type="time" id="end-time" required>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Hủy</button>
+                    <button type="button" class="btn btn-danger" id="delete-btn" onclick="deleteSchedule()" style="display: none;">Xóa</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <button class="close-notification" onclick="closeNotification()">&times;</button>
+        <div class="notification-content">
+            <h4 id="notification-title">Đã đến giờ học rồi!</h4>
+            <p id="notification-message">Bạn đã chuẩn bị gì chưa? Cố gắng học tập nhé!</p>
+            <div class="notification-time" id="notification-time"></div>
+        </div>
+    </div>
+
+    <script>
+        let schedules = JSON.parse(localStorage.getItem('studySchedules')) || [];
+        let currentEditId = null;
+        const timeSlots = [
+            '06:00', '07:00', '08:00', '09:00', '10:00', '11:00',
+            '12:00', '13:00', '14:00', '15:00', '16:00', '17:00',
+            '18:00', '19:00', '20:00', '21:00', '22:00'
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            generateScheduleGrid();
+            updateCurrentTime();
+            updateStats();
+            requestNotificationPermission();
+            checkUpcomingClasses();
+            setupBeforeUnload();
+            
+            // Update time every minute
+            setInterval(updateCurrentTime, 60000);
+            // Check for classes every minute
+            setInterval(checkUpcomingClasses, 60000);
+        });
+
+        // Thêm tính năng thông báo khi thoát trang
+        function setupBeforeUnload() {
+            window.addEventListener('beforeunload', function(e) {
+                const now = new Date();
+                const currentDay = now.getDay();
+                const currentTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+                
+                // Kiểm tra xem có lớp học nào sắp diễn ra trong vòng 30 phút tới không
+                const upcomingClass = schedules.find(schedule => {
+                    if (schedule.day === currentDay) {
+                        const [scheduleHour, scheduleMinute] = schedule.startTime.split(':');
+                        const scheduleTimeInMinutes = parseInt(scheduleHour) * 60 + parseInt(scheduleMinute);
+                        const currentTimeInMinutes = now.getHours() * 60 + now.getMinutes();
+                        const timeDiff = scheduleTimeInMinutes - currentTimeInMinutes;
+                        
+                        // Nếu lớp học sắp diễn ra trong vòng 30 phút
+                        return timeDiff > 0 && timeDiff <= 30;
+                    }
+                    return false;
+                });
+                
+                if (upcomingClass && Notification.permission === 'granted') {
+                    // Hiển thị thông báo hệ thống
+                    const notification = new Notification(`Study With Me - Sắp có lớp học!`, {
+                        body: `Lớp ${upcomingClass.subject} sẽ bắt đầu lúc ${upcomingClass.startTime} tại ${upcomingClass.room || 'phòng học'}. Hãy chuẩn bị nhé!`,
+                        icon: '/favicon.ico',
+                        tag: 'upcoming-class'
+                    });
+                    
+                    // Đóng thông báo sau 10 giây
+                    setTimeout(() => {
+                        notification.close();
+                    }, 10000);
+                }
+            });
+        }
+
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleString('vi-VN', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            document.getElementById('current-time').textContent = timeString;
+        }
+
+        function generateScheduleGrid() {
+            const grid = document.getElementById('schedule-grid');
+            
+            // Clear existing content except headers
+            const headers = grid.querySelectorAll('.day-header, .time-slot');
+            grid.innerHTML = '';
+
+            headers.forEach(header => grid.appendChild(header));
+
+            timeSlots.forEach(time => {
+                // Add time slot
+                const timeSlot = document.createElement('div');
+                timeSlot.className = 'time-slot';
+                timeSlot.textContent = time;
+                grid.appendChild(timeSlot);
+
+                // Add cells for each day
+                for (let day = 1; day <= 7; day++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'schedule-cell';
+                    cell.dataset.day = day % 7; // Convert to 0-6 format
+                    cell.dataset.time = time;
+                    cell.onclick = () => openModal(day % 7, time);
+                    
+                    // Check if there's a schedule for this slot
+                    const schedule = findSchedule(day % 7, time);
+                    if (schedule) {
+                        cell.classList.add('has-class');
+                        cell.innerHTML = `
+                            <div class="class-info">
+                                <div class="class-subject">${schedule.subject}</div>
+                                <div class="class-room">${schedule.room || ''}</div>
+                            </div>
+                        `;
+                    }
+                    
+                    grid.appendChild(cell);
+                }
+            });
+        }
+
+        function findSchedule(day, time) {
+            return schedules.find(s => s.day === day && s.startTime === time);
+        }
+
+        function openModal(day = null, time = null) {
+            const modal = document.getElementById('schedule-modal');
+            const form = document.getElementById('schedule-form');
+            const deleteBtn = document.getElementById('delete-btn');
+            
+            if (day !== null && time !== null) {
+                // Check if editing existing schedule
+                const existingSchedule = findSchedule(day, time);
+                if (existingSchedule) {
+                    // Edit mode
+                    document.getElementById('modal-title').textContent = 'Chỉnh sửa lịch học';
+                    document.getElementById('subject').value = existingSchedule.subject;
+                    document.getElementById('room').value = existingSchedule.room || '';
+                    document.getElementById('day').value = existingSchedule.day;
+                    document.getElementById('start-time').value = existingSchedule.startTime;
+                    document.getElementById('end-time').value = existingSchedule.endTime;
+                    currentEditId = existingSchedule.id;
+                    deleteBtn.style.display = 'block';
+                } else {
+                    // Add mode with pre-filled time
+                    document.getElementById('modal-title').textContent = 'Thêm lịch học';
+                    form.reset();
+                    document.getElementById('day').value = day;
+                    document.getElementById('start-time').value = time;
+                    currentEditId = null;
+                    deleteBtn.style.display = 'none';
+                }
+            } else {
+                // Add mode
+                document.getElementById('modal-title').textContent = 'Thêm lịch học';
+                form.reset();
+                currentEditId = null;
+                deleteBtn.style.display = 'none';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('schedule-modal');
+            modal.classList.remove('active');
+            currentEditId = null;
+        }
+
+        function saveSchedule(event) {
+            event.preventDefault();
+            
+            const formData = {
+                id: currentEditId || Date.now(),
+                subject: document.getElementById('subject').value,
+                room: document.getElementById('room').value,
+                day: parseInt(document.getElementById('day').value),
+                startTime: document.getElementById('start-time').value,
+                endTime: document.getElementById('end-time').value
+            };
+
+            if (currentEditId) {
+                // Update existing
+                const index = schedules.findIndex(s => s.id === currentEditId);
+                schedules[index] = formData;
+            } else {
+                // Add new
+                schedules.push(formData);
+            }
+
+            localStorage.setItem('studySchedules', JSON.stringify(schedules));
+            generateScheduleGrid();
+            updateStats();
+            closeModal();
+            
+            showNotification('Thành công!', 'Lịch học đã được lưu.', new Date().toLocaleTimeString('vi-VN'));
+        }
+
+        function deleteSchedule() {
+            if (currentEditId && confirm('Bạn có chắc chắn muốn xóa lịch học này?')) {
+                schedules = schedules.filter(s => s.id !== currentEditId);
+                localStorage.setItem('studySchedules', JSON.stringify(schedules));
+                generateScheduleGrid();
+                updateStats();
+                closeModal();
+                
+                showNotification('Đã xóa!', 'Lịch học đã được xóa khỏi thời khóa biểu.', new Date().toLocaleTimeString('vi-VN'));
+            }
+        }
+
+        function updateStats() {
+            const totalClasses = schedules.length;
+            const today = new Date().getDay();
+            const todayClasses = schedules.filter(s => s.day === today).length;
+            
+            document.getElementById('total-classes').textContent = totalClasses;
+            document.getElementById('today-classes').textContent = todayClasses;
+            
+            // Find next class
+            const now = new Date();
+            const currentTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            const currentDay = now.getDay();
+            
+            let nextClass = null;
+            let minTimeDiff = Infinity;
+            
+            schedules.forEach(schedule => {
+                const scheduleDate = new Date();
+                const dayDiff = (schedule.day - currentDay + 7) % 7;
+                scheduleDate.setDate(scheduleDate.getDate() + dayDiff);
+                
+                const [hour, minute] = schedule.startTime.split(':');
+                scheduleDate.setHours(parseInt(hour), parseInt(minute), 0, 0);
+                
+                const timeDiff = scheduleDate - now;
+                if (timeDiff > 0 && timeDiff < minTimeDiff) {
+                    minTimeDiff = timeDiff;
+                    nextClass = schedule;
+                }
+            });
+            
+            if (nextClass) {
+                document.getElementById('next-class').textContent = nextClass.startTime;
+            } else {
+                document.getElementById('next-class').textContent = '--:--';
+            }
+        }
+
+        function checkUpcomingClasses() {
+            const now = new Date();
+            const currentDay = now.getDay();
+            const currentTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            
+            schedules.forEach(schedule => {
+                if (schedule.day === currentDay && schedule.startTime === currentTime) {
+                    const messages = [
+                        `Đã đến giờ học ${schedule.subject} rồi! Bạn đã chuẩn bị gì chưa?`,
+                        `Tiết ${schedule.subject} sắp bắt đầu! Cố gắng học tập nhé!`,
+                        `Đừng quên tiết ${schedule.subject} nhé! Chúc bạn học tốt!`,
+                        `Giờ học ${schedule.subject} đã đến! Hãy tập trung học bài nhé!`
+                    ];
+                    
+                    const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+                    
+                    showNotification(
+                        `📚 ${schedule.subject}`,
+                        randomMessage,
+                        `${schedule.startTime} - ${schedule.room || 'Không có phòng'}`
+                    );
+                    
+                    // Browser notification
+                    if (Notification.permission === 'granted') {
+                        new Notification(`Study With Me - ${schedule.subject}`, {
+                            body: randomMessage,
+                            icon: '/favicon.ico'
+                        });
+                    }
+                }
+            });
+        }
+
+        function showNotification(title, message, time) {
+            const notification = document.getElementById('notification');
+            document.getElementById('notification-title').textContent = title;
+            document.getElementById('notification-message').textContent = message;
+            document.getElementById('notification-time').textContent = time;
+            
+            notification.classList.add('show');
+            
+            // Auto hide after 10 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 10000);
+        }
+
+        function closeNotification() {
+            document.getElementById('notification').classList.remove('show');
+        }
+
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        // Form submission
+        document.getElementById('schedule-form').addEventListener('submit', saveSchedule);
+
+        // Close modal when clicking outside
+        document.getElementById('schedule-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
